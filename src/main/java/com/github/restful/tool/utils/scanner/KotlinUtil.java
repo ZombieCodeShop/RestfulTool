@@ -18,12 +18,13 @@ import com.github.restful.tool.beans.ServiceStub;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.search.GlobalSearchScope;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.kotlin.idea.stubindex.KotlinAnnotationsIndex;
 import org.jetbrains.kotlin.name.Name;
 import org.jetbrains.kotlin.psi.*;
 
+import java.lang.reflect.Method;
 import java.util.*;
 
 /**
@@ -251,25 +252,79 @@ public class KotlinUtil {
         return classes;
     }
 
+    /**
+     * [FIX] Use reflection to call KotlinAnnotationsIndex API.
+     * The KotlinAnnotationsIndex API changed across Kotlin plugin versions:
+     * - Old: KotlinAnnotationsIndex.getInstance().get(key, project, scope)
+     * - New: Different API in Kotlin plugin 2.x+
+     * Reflection ensures compatibility regardless of the installed Kotlin plugin version.
+     */
     @NotNull
     private Set<KtAnnotationEntry> findKtAnnotationEntryByName(@NotNull String name, boolean withLib) {
         String temp = name.contains(".") ? name.substring(name.lastIndexOf(".") + 1) : name;
-        Set<KtAnnotationEntry> collection = new HashSet<>(KotlinAnnotationsIndex.getInstance().get(
-                temp,
-                PROJECT,
-                MODULE.getModuleScope()
-        ));
-        if (withLib) {
-            collection.addAll(KotlinAnnotationsIndex.getInstance().get(
-                    name,
-                    PROJECT,
-                    MODULE.getModuleWithLibrariesScope())
-            );
-            collection.addAll(KotlinAnnotationsIndex.getInstance().get(
-                    temp,
-                    PROJECT,
-                    MODULE.getModuleWithLibrariesScope())
-            );
+        Set<KtAnnotationEntry> collection = new HashSet<>();
+        try {
+            Class<?> indexClass = Class.forName("org.jetbrains.kotlin.idea.stubindex.KotlinAnnotationsIndex");
+            Object indexInstance = null;
+
+            // Try getInstance() first (older Kotlin plugin versions)
+            try {
+                Method getInstanceMethod = indexClass.getMethod("getInstance");
+                indexInstance = getInstanceMethod.invoke(null);
+            } catch (NoSuchMethodException ignored) {
+                // Try Companion.getInstance() (newer Kotlin plugin versions)
+                try {
+                    Object companion = indexClass.getField("Companion").get(null);
+                    Method companionGetInstance = companion.getClass().getMethod("getInstance");
+                    indexInstance = companionGetInstance.invoke(companion);
+                } catch (Exception ignored2) {
+                    // Try static INSTANCE field
+                    try {
+                        indexInstance = indexClass.getField("INSTANCE").get(null);
+                    } catch (Exception ignored3) {
+                        // API not available
+                    }
+                }
+            }
+
+            if (indexInstance != null) {
+                // Find the get() method that takes (String, Project, GlobalSearchScope)
+                Method getMethod = null;
+                for (Method m : indexInstance.getClass().getMethods()) {
+                    if ("get".equals(m.getName())) {
+                        Class<?>[] paramTypes = m.getParameterTypes();
+                        if (paramTypes.length == 3
+                                && paramTypes[0] == String.class
+                                && Project.class.isAssignableFrom(paramTypes[1])
+                                && GlobalSearchScope.class.isAssignableFrom(paramTypes[2])) {
+                            getMethod = m;
+                            break;
+                        }
+                    }
+                }
+
+                if (getMethod != null) {
+                    @SuppressWarnings("unchecked")
+                    Collection<KtAnnotationEntry> result1 = (Collection<KtAnnotationEntry>) getMethod.invoke(
+                            indexInstance, temp, PROJECT, MODULE.getModuleScope());
+                    collection.addAll(result1);
+
+                    if (withLib) {
+                        @SuppressWarnings("unchecked")
+                        Collection<KtAnnotationEntry> result2 = (Collection<KtAnnotationEntry>) getMethod.invoke(
+                                indexInstance, name, PROJECT, MODULE.getModuleWithLibrariesScope());
+                        collection.addAll(result2);
+
+                        @SuppressWarnings("unchecked")
+                        Collection<KtAnnotationEntry> result3 = (Collection<KtAnnotationEntry>) getMethod.invoke(
+                                indexInstance, temp, PROJECT, MODULE.getModuleWithLibrariesScope());
+                        collection.addAll(result3);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            // KotlinAnnotationsIndex not available at all - gracefully return empty set
+            // Java-based scanning (SpringHelper) will still work
         }
         return collection;
     }

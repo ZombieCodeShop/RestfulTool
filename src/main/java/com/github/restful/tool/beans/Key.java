@@ -1,21 +1,12 @@
-/*
-  Copyright (C), 2018-2020, ZhangYuanSheng
-  FileName: Key
-  Author:   ZhangYuanSheng
-  Date:     2020/8/6 16:24
-  Description: 
-  History:
-  <author>          <time>          <version>          <desc>
-  作者姓名            修改时间           版本号              描述
- */
 package com.github.restful.tool.beans;
 
-import com.intellij.util.containers.ContainerUtil;
-import com.intellij.util.containers.IntObjectMap;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -25,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class Key<T> {
 
     private static final AtomicInteger OUR_KEYS_COUNTER = new AtomicInteger();
-    private static final IntObjectMap<Key<?>> ALL_KEYS = ContainerUtil.createConcurrentIntObjectWeakValueMap();
+    private static final ConcurrentHashMap<Integer, Key<?>> ALL_KEYS = new ConcurrentHashMap<>();
 
     private final int index = OUR_KEYS_COUNTER.getAndIncrement();
 
@@ -46,7 +37,7 @@ public class Key<T> {
 
     @Nullable
     public static Key<?> findKeyByName(@NotNull String name) {
-        for (IntObjectMap.Entry<Key<?>> key : ALL_KEYS.entrySet()) {
+        for (Map.Entry<Integer, Key<?>> key : ALL_KEYS.entrySet()) {
             if (name.equals(key.getValue().name)) {
                 return key.getValue();
             }
@@ -55,8 +46,8 @@ public class Key<T> {
     }
 
     @NotNull
-    public static IntObjectMap<Key<?>> getAllKeys() {
-        return Key.ALL_KEYS;
+    public static Collection<Key<?>> getAllKeys() {
+        return Key.ALL_KEYS.values();
     }
 
     @NotNull

@@ -117,7 +117,7 @@ public class Settings {
     }
 
     public void initValue() {
-        for (Key<?> key : Key.getAllKeys().values()) {
+        for (Key<?> key : Key.getAllKeys()) {
             this.properties.put(key.getName(), key.getDefaultData().toString());
         }
     }

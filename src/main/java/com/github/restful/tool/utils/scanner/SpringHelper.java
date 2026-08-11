@@ -66,6 +66,19 @@ public class SpringHelper {
             parentRequests = getRequests(psiAnnotation, null);
         }
 
+        // ==================== [FIX] 新增 @FeignClient path 支持 ====================
+        // FeignClient 接口可能没有 @RequestMapping，而是通过 @FeignClient(path=...) 定义基础路径
+        if (parentRequests.isEmpty() && psiClass.hasAnnotation(Control.FeignClient.getQualifiedName())) {
+            PsiAnnotation feignAnnotation = psiClass.getAnnotation(Control.FeignClient.getQualifiedName());
+            if (feignAnnotation != null) {
+                String feignPath = getFeignClientPath(feignAnnotation);
+                if (feignPath != null && !feignPath.isEmpty()) {
+                    parentRequests.add(new Request(HttpMethod.REQUEST, SystemUtil.formatPath(feignPath), null));
+                }
+            }
+        }
+        // ==================== [FIX] END ====================
+
         PsiMethod[] psiMethods = psiClass.getAllMethods();
         for (PsiMethod psiMethod : psiMethods) {
             childrenRequests.addAll(getRequests(psiMethod));
@@ -81,8 +94,41 @@ public class SpringHelper {
         return requests;
     }
 
+    // ==================== [FIX] 新增方法：提取 @FeignClient 的 path 属性 ====================
+    @Nullable
+    private static String getFeignClientPath(@NotNull PsiAnnotation annotation) {
+        for (JvmAnnotationAttribute attribute : annotation.getAttributes()) {
+            String name = attribute.getAttributeName();
+            if ("path".equals(name) || "value".equals(name)) {
+                // 优先使用 path，其次 value（但 FeignClient 的 value 是服务名，不是路径）
+                if ("value".equals(name)) {
+                    continue; // FeignClient 的 value 是服务名，跳过
+                }
+                Object value = RestUtil.getAttributeValue(attribute.getAttributeValue());
+                if (value instanceof String) {
+                    return (String) value;
+                }
+            }
+        }
+        // 尝试读取 contextId 对应的 path 属性
+        for (JvmAnnotationAttribute attribute : annotation.getAttributes()) {
+            if ("path".equals(attribute.getAttributeName())) {
+                Object value = RestUtil.getAttributeValue(attribute.getAttributeValue());
+                if (value instanceof String) {
+                    return (String) value;
+                }
+            }
+        }
+        return null;
+    }
+    // ==================== [FIX] END ====================
+
     public static boolean hasRestful(@NotNull PsiClass psiClass) {
-        return psiClass.hasAnnotation(Control.Controller.getQualifiedName()) || psiClass.hasAnnotation(Control.RestController.getQualifiedName());
+        // ==================== [FIX] 新增 @FeignClient 判断 ====================
+        return psiClass.hasAnnotation(Control.Controller.getQualifiedName())
+                || psiClass.hasAnnotation(Control.RestController.getQualifiedName())
+                || psiClass.hasAnnotation(Control.FeignClient.getQualifiedName());
+        // ==================== [FIX] END ====================
     }
 
     /**
@@ -107,6 +153,14 @@ public class SpringHelper {
                 project,
                 moduleScope
         ));
+        // ==================== [FIX] 新增扫描 @FeignClient 注解的类 ====================
+        pathList.addAll(JavaAnnotationIndex.getInstance().get(
+                Control.FeignClient.getName(),
+                project,
+                moduleScope
+        ));
+        // ==================== [FIX] END ====================
+
         for (PsiAnnotation psiAnnotation : pathList) {
             PsiModifierList psiModifierList = (PsiModifierList) psiAnnotation.getParent();
             PsiElement psiElement = psiModifierList.getParent();
@@ -358,6 +412,20 @@ public class SpringHelper {
                     }
                 }
             }
+            // ==================== [FIX] 新增检查 @FeignClient 判断是否为 Restful 项目 ====================
+            annotations.clear();
+            annotations.addAll(instance.get(Control.FeignClient.getName(), project, module.getModuleScope()));
+            if (!annotations.isEmpty()) {
+                for (PsiAnnotation annotation : annotations) {
+                    if (annotation == null) {
+                        continue;
+                    }
+                    if (Control.FeignClient.getQualifiedName().equals(annotation.getQualifiedName())) {
+                        return true;
+                    }
+                }
+            }
+            // ==================== [FIX] END ====================
         } catch (Exception ignore) {
         }
         return false;
@@ -373,7 +441,14 @@ public class SpringHelper {
         /**
          * <p>@RestController</p>
          */
-        RestController("RestController", "org.springframework.web.bind.annotation.RestController");
+        RestController("RestController", "org.springframework.web.bind.annotation.RestController"),
+
+        // ==================== [FIX] 新增 @FeignClient 枚举值 ====================
+        /**
+         * <p>@FeignClient</p>
+         */
+        FeignClient("FeignClient", "org.springframework.cloud.openfeign.FeignClient");
+        // ==================== [FIX] END ====================
 
         private final String name;
         private final String qualifiedName;

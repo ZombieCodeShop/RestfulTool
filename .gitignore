@@ -164,3 +164,6 @@ test/
 /.gradle/
 /pluginIcon.ai
 /pluginIcon.png
+  
+# Allow release zip files  
+!releases/*.zip 

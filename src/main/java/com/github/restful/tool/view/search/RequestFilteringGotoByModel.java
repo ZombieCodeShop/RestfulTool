@@ -93,6 +93,10 @@ public class RequestFilteringGotoByModel
         return true;
     }
 
+    /**
+     * Keep permissive matching — all fuzzy results pass through.
+     * Sorting by relevance is handled in GotoRequestProvider.filterElements().
+     */
     @Override
     public boolean matches(@NotNull String popupItem, @NotNull String userPattern) {
         return true;

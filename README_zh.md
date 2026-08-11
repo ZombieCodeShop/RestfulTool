@@ -2,11 +2,12 @@
 
 <em style="color: red">这不是原插件[~~RestfulToolkit~~]()</u></em>
 
-> - `最小版本`: `201`
+> - `最小版本`: `233` (IDEA 2023.3)
 >   * 低版本请移步[`RESTFulToolkit`](https://plugins.jetbrains.com/plugin/10292-restfultoolkit) 安装使用
+> - `支持版本`: IDEA **2023.3 ~ 2026.x** (含 2025.x、2026.x)
 > - `插件地址`: [`RestfulTool`](https://plugins.jetbrains.com/plugin/14280-restfultool)
 
-> + [Github](https://github.com/ZhangYuanSheng1217/RestfulTool)
+> + [Github](https://github.com/ZombieCodeShop/RestfulTool)
 > + [Gitee](https://gitee.com/zys981029/RestfulTool)
 
 > - [English](./README.md)
@@ -23,11 +24,21 @@
 >> 3. 一个简单的 http 请求工具;
 >> 4. 支持 Spring 体系 (Spring MVC / Spring Boot);
 >> 5. 支持 `Navigate -> Request Service` 搜索 Mapping `Ctrl + Alt + /`;
+>> 6. **支持 `@FeignClient` 接口扫描** (Spring Cloud OpenFeign);
 
-#### 安装
-> 1. IDEA plugin 搜索`RestfulTool`安装 (推荐)
-> 2. 从 [Jetbrains Plugins](https://plugins.jetbrains.com/plugin/14280-restfultool/versions) 仓库下载安装包
-> 3. 下载项目根目录下的`RestfulTool.zip`本地安装
+#### 快速安装
+> **方式一（推荐）**: IDEA 插件市场搜索 `RestfulTool` 直接安装
+>
+> **方式二**: 从 [JetBrains Plugins](https://plugins.jetbrains.com/plugin/14280-restfultool/versions) 下载对应版本安装包
+>
+> **方式三（本地安装）**: 下载 [releases/RestfulTool-1.3.5-feignclient.zip](./releases/RestfulTool-1.3.5-feignclient.zip)，然后在 IDEA 中选择：
+> `Settings` → `Plugins` → 齿轮图标 ⚙ → `Install Plugin from Disk...` → 选择 zip 文件 → 重启 IDEA
+
+#### 版本兼容性
+| 插件版本 | 支持 IDEA 版本 | 说明 |
+|---------|---------------|------|
+| 1.3.5-feignclient | 2023.3 ~ 2026.x | 新增 @FeignClient 支持 + 搜索排序优化 |
+| 1.3.4 | 233+ | 原版最后更新 |
 
 #### 使用
 > * 搜索
@@ -38,6 +49,30 @@
 > * 视图
 >   - `right tool window(右侧工具栏)` > `RestfulTool`
 > - ![gif](src/main/resources/tips/images/tip.gif)
+
+****
+
+#### 更新日志
+
+##### v1.3.5-feignclient (2026-08-11)
+> **新增功能**
+> - ✅ 支持 `@FeignClient` 接口扫描：Spring Cloud OpenFeign 的 Feign 客户端接口现在可以被自动发现和索引
+> - ✅ `Control` 枚举新增 `FeignClient` 类型，与 `@Controller` / `@RestController` 同级处理
+>
+> **兼容性修复**
+> - 🔧 修复 `KotlinAnnotationsIndex.getInstance()` 在新版 Kotlin 插件中的 `NoSuchMethodError`，改用反射动态调用，兼容 IDEA 2024.1 ~ 2026.x
+> - 🔧 修复 `ContentFactory.SERVICE.getInstance()` 旧 API，改用 `ContentFactory.getInstance()`
+> - 🔧 修复 `ServiceManager.getService()` 旧 API，改用 `project.getService()`
+> - 🔧 构建工具升级：Gradle 6.5 → 8.5，Kotlin 1.4.32 → 1.9.22，gradle-intellij-plugin 0.7.2 → 1.17.4
+>
+> **搜索优化**
+> - 🔍 搜索结果按相关度智能排序：精确匹配 > 子串包含 > 路径段前缀 > 驼峰缩写 > 模糊匹配
+> - 🔍 保留模糊匹配能力，同时让更相关的结果优先显示
+> - 🔍 支持多段 URL 路径分段匹配（如搜索 `departmentGroup/list` 优先显示精确路径）
+
+> **版本支持**
+> - 支持 IDEA **2023.3 ~ 2026.x**（`sinceBuild=233`，无上限限制）
+> - 编译 SDK：IDEA 2024.1 Community Edition
 
 ****
 #### Fork
