@@ -74,7 +74,26 @@ public class ServiceTree extends JBScrollPane {
     public ServiceTree(@NotNull Project project) {
         this.project = project;
         this.requestNodeMap = new HashMap<>();
-        tree = new SimpleTree();
+        tree = new SimpleTree() {
+            @Override
+            public String getToolTipText(MouseEvent event) {
+                TreePath path = getPathForLocation(event.getX(), event.getY());
+                if (path == null) {
+                    return null;
+                }
+                Object node = path.getLastPathComponent();
+                if (!(node instanceof DefaultMutableTreeNode)) {
+                    return null;
+                }
+                Object userObject = ((DefaultMutableTreeNode) node).getUserObject();
+                if (userObject instanceof Request) {
+                    return ((Request) userObject).getTooltipText();
+                }
+                return null;
+            }
+        };
+        tree.setToolTipText("");
+        ToolTipManager.sharedInstance().registerComponent(tree);
 
         this.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         this.setBorder(new CustomLineBorder(JBUI.insetsTop(1)));
@@ -276,7 +295,7 @@ public class ServiceTree extends JBScrollPane {
                     if (request == null) {
                         return;
                     }
-                    GlobalSearchScope scope = request.getPsiElement().getResolveScope();
+                    GlobalSearchScope scope = getRequestScope(request);
                     String contextPath = RestUtil.scanContextPath(project, scope);
                     SystemUtil.Clipboard.copy(SystemUtil.buildUrl(
                             RestUtil.scanListenerProtocol(project, scope),
@@ -293,7 +312,7 @@ public class ServiceTree extends JBScrollPane {
                     if (request == null) {
                         return;
                     }
-                    GlobalSearchScope scope = request.getPsiElement().getResolveScope();
+                    GlobalSearchScope scope = getRequestScope(request);
                     String contextPath = RestUtil.scanContextPath(project, scope);
                     SystemUtil.Clipboard.copy(
                             (contextPath == null || "null".equals(contextPath) ? "" : contextPath) +
@@ -324,9 +343,25 @@ public class ServiceTree extends JBScrollPane {
         });
     }
 
+    /**
+     * Resolves configuration (port / context-path) against the module that owns the API.
+     * For dependency APIs the PSI resolve scope may not be a module scope, so the owning
+     * module is preferred when known.
+     */
+    @NotNull
+    private GlobalSearchScope getRequestScope(@NotNull Request request) {
+        String moduleName = request.getModuleName();
+        if (moduleName != null) {
+            Module module = ModuleManager.getInstance(project).findModuleByName(moduleName);
+            if (module != null) {
+                return module.getModuleWithLibrariesScope();
+            }
+        }
+        return request.getPsiElement().getResolveScope();
+    }
+
     @Nullable
-    private Request getTreeNodeRequest(@NotNull JTree tree) {
-        DefaultMutableTreeNode mutableTreeNode = (DefaultMutableTreeNode) tree.getLastSelectedPathComponent();
+    private Request getTreeNodeRequest(@NotNull JTree tree) {        DefaultMutableTreeNode mutableTreeNode = (DefaultMutableTreeNode) tree.getLastSelectedPathComponent();
         if (mutableTreeNode == null) {
             return null;
         }

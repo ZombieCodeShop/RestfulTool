@@ -25,18 +25,20 @@
 >> 4. 支持 Spring 体系 (Spring MVC / Spring Boot);
 >> 5. 支持 `Navigate -> Request Service` 搜索 Mapping `Ctrl + Alt + /`;
 >> 6. **支持 `@FeignClient` 接口扫描** (Spring Cloud OpenFeign);
+>> 7. **支持扫描 Maven 依赖 Jar 包中的 API**（含仅带 `@RequestMapping`/`@GetMapping` 等方法的普通接口，如基础服务 API、业务 SDK）。
 
 #### 快速安装
 > **方式一（推荐）**: IDEA 插件市场搜索 `RestfulTool` 直接安装
 >
 > **方式二**: 从 [JetBrains Plugins](https://plugins.jetbrains.com/plugin/14280-restfultool/versions) 下载对应版本安装包
 >
-> **方式三（本地安装）**: 下载 [releases/RestfulTool-1.3.5-feignclient.zip](./releases/RestfulTool-1.3.5-feignclient.zip)，然后在 IDEA 中选择：
+> **方式三（本地安装）**: 下载 [releases/RestfulTool-1.3.6-dependency-api.zip](./releases/RestfulTool-1.3.6-dependency-api.zip)，然后在 IDEA 中选择：
 > `Settings` → `Plugins` → 齿轮图标 ⚙ → `Install Plugin from Disk...` → 选择 zip 文件 → 重启 IDEA
 
 #### 版本兼容性
 | 插件版本 | 支持 IDEA 版本 | 说明 |
 |---------|---------------|------|
+| 1.3.6-dependency-api | 2023.3 ~ 2026.x | 新增依赖 Jar 包 API 扫描 + 结果去重 |
 | 1.3.5-feignclient | 2023.3 ~ 2026.x | 新增 @FeignClient 支持 + 搜索排序优化 |
 | 1.3.4 | 233+ | 原版最后更新 |
 
@@ -53,6 +55,23 @@
 ****
 
 #### 更新日志
+
+##### v1.3.6-dependency-api (2026-12-09)
+> **新增功能**
+> - ✅ 扫描范围扩展为「全量 API」：除 class 上的 `@Controller` / `@RestController` / `@FeignClient` 外，还会通过方法级 `@RequestMapping` / `@GetMapping` / `@PostMapping` / `@PutMapping` / `@DeleteMapping` / `@PatchMapping` 发现接口
+> - ✅ 支持扫描 Maven 依赖 Jar 包中的 API：如 `com.miniso:miniso-base-service-api` 中 `com.miniso.base.service.api.contract.BaseDataMapApi` 这类接口，无需源码、不依赖反编译，直接读取 Class 元数据
+> - ✅ 源码与依赖 Jar 结果统一为一棵 Service 树，并按「类 + 方法签名 + HTTP 方法 + 路径」去重（源码优先，多模块共享依赖只展示一次）
+> - ✅ 解析并展示接口元信息：全限定类名、方法签名、参数及参数注解、返回值类型、`@FeignClient` 的 service / url
+>
+> **配置项**（`Settings` → `Tools` → `Restful Tool` → `System`）
+> - ✔ 在依赖 Jar 包中扫描 API（默认开启）
+> - ✔ 仅扫描匹配的依赖库（通配符，`;` 分隔，留空表示全部）
+> - ✔ 排除的依赖库（默认排除 Spring / Kotlin / Apache 等框架包，可自行调整）
+>
+> **兼容性**
+> - 🔧 原有「Scan service with library」开关语义保持不变
+> - 🔧 扫描基于 `JavaAnnotationIndex` + Class Stub，不遍历 Jar 字节码，避免性能问题
+> - 🔧 新增 JAX-RS `jakarta.ws.rs.Path` 支持
 
 ##### v1.3.5-feignclient (2026-08-11)
 > **新增功能**

@@ -163,6 +163,27 @@ public class Settings {
                 true
         );
 
+        /**
+         * Scan APIs declared in dependency jars (Maven libraries), including interfaces that only
+         * carry method level {@code @RequestMapping}/{@code @GetMapping} annotations.
+         */
+        public static final SettingKey<Boolean> SCAN_DEPENDENCY_API = SettingKey.createCheckBox(
+                Bundle.getString("setting.system.ScanApiInDependencyJars"),
+                true
+        );
+
+        public static final SettingKey<String> DEPENDENCY_INCLUDE_PATTERNS = SettingKey.createInputString(
+                Bundle.getString("setting.system.DependencyIncludePatterns"),
+                "",
+                data -> true
+        );
+
+        public static final SettingKey<String> DEPENDENCY_EXCLUDE_PATTERNS = SettingKey.createInputString(
+                Bundle.getString("setting.system.DependencyExcludePatterns"),
+                com.github.restful.tool.utils.DependencyScanUtil.DEFAULT_EXCLUDE_PATTERNS,
+                data -> true
+        );
+
         public SystemOptionForm() {
             super(Bundle.getString("setting.system"), 0);
         }

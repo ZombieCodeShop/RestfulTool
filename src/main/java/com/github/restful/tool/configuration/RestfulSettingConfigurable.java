@@ -10,9 +10,12 @@
  */
 package com.github.restful.tool.configuration;
 
+import com.github.restful.tool.service.topic.RefreshServiceTreeTopic;
 import com.github.restful.tool.utils.Bundle;
 import com.github.restful.tool.view.window.options.RestfulSettingWindow;
 import com.intellij.openapi.options.Configurable;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.project.ProjectManager;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
@@ -54,6 +57,9 @@ public class RestfulSettingConfigurable implements Configurable {
     @Override
     public void apply() {
         RestfulSetting.getInstance().setAppSetting(settingsComponent.getAppSetting());
+        for (Project project : ProjectManager.getInstance().getOpenProjects()) {
+            project.getMessageBus().syncPublisher(RefreshServiceTreeTopic.TOPIC).refresh();
+        }
     }
 
     @Override

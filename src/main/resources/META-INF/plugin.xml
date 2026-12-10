@@ -20,6 +20,7 @@
                     <li>Support Spring system (Spring MVC / Spring Boot)</li>
                     <li>Support JAX-RS</li>
                     <li>Support `Navigate-> Request Service` search Mapping (Ctrl + Alt + /)</li>
+                    <li>Scan APIs declared in Maven dependency jars (including plain interfaces with Spring MVC mapping annotations)</li>
                 </ol>
             </li>
             <br>
@@ -32,6 +33,7 @@
                     <li>支持 Spring 体系 (Spring MVC / Spring Boot)</li>
                     <li>支持 JAX-RS</li>
                     <li>支持 `Navigate -> Request Service` 搜索 Mapping (Ctrl + Alt + /)</li>
+                    <li>支持扫描 Maven 依赖 Jar 包中声明的 API（含仅带 Spring MVC 映射注解的普通接口）</li>
                 </ol>
             </li>
         </ul>

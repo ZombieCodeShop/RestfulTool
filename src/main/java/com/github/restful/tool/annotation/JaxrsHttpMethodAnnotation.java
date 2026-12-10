@@ -34,7 +34,31 @@ public enum JaxrsHttpMethodAnnotation {
     /**
      * PATCH
      */
-    PATCH("javax.ws.rs.PATCH", HttpMethod.PATCH);
+    PATCH("javax.ws.rs.PATCH", HttpMethod.PATCH),
+    /**
+     * Jakarta GET
+     */
+    JAKARTA_GET("jakarta.ws.rs.GET", HttpMethod.GET),
+    /**
+     * Jakarta POST
+     */
+    JAKARTA_POST("jakarta.ws.rs.POST", HttpMethod.POST),
+    /**
+     * Jakarta PUT
+     */
+    JAKARTA_PUT("jakarta.ws.rs.PUT", HttpMethod.PUT),
+    /**
+     * Jakarta DELETE
+     */
+    JAKARTA_DELETE("jakarta.ws.rs.DELETE", HttpMethod.DELETE),
+    /**
+     * Jakarta HEAD
+     */
+    JAKARTA_HEAD("jakarta.ws.rs.HEAD", HttpMethod.HEAD),
+    /**
+     * Jakarta PATCH
+     */
+    JAKARTA_PATCH("jakarta.ws.rs.PATCH", HttpMethod.PATCH);
 
     private String qualifiedName;
     private HttpMethod method;

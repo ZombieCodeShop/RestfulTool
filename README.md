@@ -23,6 +23,21 @@
 >> 3. A simple http request tool;
 >> 4. Support Spring system (Spring MVC / Spring Boot);
 >> 5. Support `Navigate-> Request Service` search Mapping` Ctrl + Alt + / `;
+>> 6. Support `@FeignClient` scanning (Spring Cloud OpenFeign);
+>> 7. Scan APIs declared in Maven dependency jars, including plain interfaces that only carry method level Spring MVC mappings.
+
+#### Changelog
+
+##### v1.3.6-dependency-api (2026-12-09)
+> - Scan APIs from dependency jars (e.g. `com.miniso:miniso-base-service-api`) without sources: class metadata is read from Java stubs, no decompilation required
+> - Unified source + dependency Service tree, de-duplicated by class + method signature + HTTP method + path (source wins)
+> - Detect interfaces that only declare `@RequestMapping` / `@GetMapping` / `@PostMapping` / `@PutMapping` / `@DeleteMapping` / `@PatchMapping` methods
+> - Parse class FQN, method signature, parameters/annotations, return type and `@FeignClient` service/url (tooltip)
+> - New settings: scan dependency jars, include patterns, exclude patterns (framework libraries excluded by default)
+> - JAX-RS `jakarta.ws.rs.Path` support
+
+##### v1.3.5-feignclient (2026-08-11)
+> - `@FeignClient` interface scanning, URL aware search ranking, IDEA 2024.1 ~ 2026.x compatibility fixes
 
 #### Install
 > 1. IDEA plugin Search for `RestfulTool` installation (recommended)
