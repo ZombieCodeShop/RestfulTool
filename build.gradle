@@ -26,15 +26,16 @@ intellij {
 }
 
 group 'cn.cloud.auto.restful.tool'
-version '1.3.5-feignclient'
+version '1.3.6-dependency-api'
 
 patchPluginXml {
     sinceBuild = '233'
     untilBuild = ''
     changeNotes = """
         <ul>
-            <li>Add @FeignClient interface scanning support</li>
-            <li>Compatible with Spring Cloud OpenFeign</li>
+            <li>Scan APIs declared in Maven dependency jars (Spring MVC annotations on interfaces)</li>
+            <li>Unified source + dependency API list with de-duplication</li>
+            <li>Configurable dependency include/exclude patterns</li>
             <li>Support IDEA 2023.3 ~ 2026.x</li>
         </ul>
     """

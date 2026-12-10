@@ -50,16 +50,44 @@ public class RequestUtil {
      */
     @NotNull
     public static Map<String, List<Request>> getAllRequests(@NotNull Project project, boolean hasEmpty) {
-        Map<String, List<Request>> map = new HashMap<>();
+        Map<String, List<Request>> map = new LinkedHashMap<>();
         REQUEST_CACHE.clear();
+        DependencyScanUtil.clearCaches();
 
         Module[] modules = ModuleManager.getInstance(project).getModules();
+
+        // First pass: scan every module, then resolve project-source classes, so dependency
+        // jars can never shadow an API that is also defined in the current project.
+        Map<String, List<Request>> requestsByModule = new LinkedHashMap<>();
+        Set<String> sourceClassNames = new HashSet<>();
         for (Module module : modules) {
             List<Request> requests = getModuleRequests(project, module);
+            requestsByModule.put(module.getName(), requests);
+            for (Request request : requests) {
+                if (!request.isFromLibrary() && request.getQualifiedClassName() != null) {
+                    sourceClassNames.add(request.getQualifiedClassName());
+                }
+            }
+        }
+
+        // Second pass: drop duplicated library APIs (source wins, then the first module wins).
+        Set<String> seenApiKeys = new HashSet<>();
+        for (Map.Entry<String, List<Request>> entry : requestsByModule.entrySet()) {
+            List<Request> requests = new ArrayList<>(entry.getValue().size());
+            for (Request request : entry.getValue()) {
+                String className = request.getQualifiedClassName();
+                if (request.isFromLibrary() && className != null && sourceClassNames.contains(className)) {
+                    continue;
+                }
+                if (className != null && !seenApiKeys.add(request.getDedupeKey())) {
+                    continue;
+                }
+                requests.add(request);
+            }
             if (!hasEmpty && requests.isEmpty()) {
                 continue;
             }
-            map.put(module.getName(), requests);
+            map.put(entry.getKey(), requests);
 
             requests.forEach(request -> {
                 List<Request> requestList;

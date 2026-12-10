@@ -26,6 +26,8 @@ import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
 import com.intellij.openapi.fileTypes.FileType;
 import com.intellij.openapi.fileTypes.impl.FileTypeRenderer;
+import com.intellij.openapi.module.Module;
+import com.intellij.openapi.module.ModuleManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.ComboBox;
 import com.intellij.psi.PsiInvalidElementAccessException;
@@ -328,7 +330,7 @@ public class RestDetail extends JPanel {
 
         try {
             if (request != null) {
-                GlobalSearchScope scope = request.getPsiElement().getResolveScope();
+                GlobalSearchScope scope = getRequestScope(request);
                 reqUrl = SystemUtil.buildUrl(
                         RestUtil.scanListenerProtocol(project, scope),
                         RestUtil.scanListenerPort(project, scope),
@@ -379,6 +381,22 @@ public class RestDetail extends JPanel {
 
     public void setCallback(DetailHandle callback) {
         this.callback = callback;
+    }
+
+    /**
+     * Dependencies do not expose a module scope for their PSI, so prefer the module that owns
+     * the API when resolving server port / context path.
+     */
+    @NotNull
+    private GlobalSearchScope getRequestScope(@NotNull Request request) {
+        String moduleName = request.getModuleName();
+        if (moduleName != null) {
+            Module module = ModuleManager.getInstance(project).findModuleByName(moduleName);
+            if (module != null) {
+                return module.getModuleWithLibrariesScope();
+            }
+        }
+        return request.getPsiElement().getResolveScope();
     }
 
     public void reset() {

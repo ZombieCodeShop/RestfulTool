@@ -13,7 +13,7 @@ package com.github.restful.tool.utils.scanner;
 import com.github.restful.tool.annotation.JaxrsHttpMethodAnnotation;
 import com.github.restful.tool.beans.HttpMethod;
 import com.github.restful.tool.beans.Request;
-import com.github.restful.tool.utils.ProjectConfigUtil;
+import com.github.restful.tool.utils.DependencyScanUtil;
 import com.github.restful.tool.utils.RestUtil;
 import com.intellij.lang.jvm.annotation.JvmAnnotationAttribute;
 import com.intellij.openapi.module.Module;
@@ -41,13 +41,33 @@ public class JaxrsHelper {
     public static List<Request> getJaxrsRequestByModule(@NotNull Project project, @NotNull Module module) {
         List<Request> requests = new ArrayList<>();
         for (PsiClassBean psiClassBean : scanHasPathFiles(project, module, null)) {
-            requests.addAll(getRequestsFromClass(psiClassBean.rootPath, psiClassBean.psiClass));
+            List<Request> classRequests = getRequestsFromClass(psiClassBean.rootPath, psiClassBean.psiClass);
+            applyMetadata(classRequests, psiClassBean.psiClass, module.getName());
+            requests.addAll(classRequests);
         }
         return requests;
     }
 
+    private static void applyMetadata(@NotNull List<Request> requests,
+                                      @NotNull PsiClass psiClass,
+                                      @Nullable String moduleName) {
+        if (requests.isEmpty()) {
+            return;
+        }
+        String qualifiedClassName = psiClass.getQualifiedName();
+        boolean fromLibrary = DependencyScanUtil.isLibraryElement(psiClass);
+        String libraryName = fromLibrary ? DependencyScanUtil.getLibraryName(psiClass) : null;
+        for (Request request : requests) {
+            request.setModuleName(moduleName);
+            request.setQualifiedClassName(qualifiedClassName);
+            request.setFromLibrary(fromLibrary);
+            request.setLibraryName(libraryName);
+        }
+    }
+
     public static boolean hasRestful(@NotNull PsiClass psiClass) {
-        if (psiClass.hasAnnotation(Control.Path.getQualifiedName())) {
+        if (psiClass.hasAnnotation(Control.Path.getQualifiedName())
+                || psiClass.hasAnnotation(Control.JakartaPath.getQualifiedName())) {
             return true;
         }
         GlobalSearchScope scope = psiClass.getResolveScope();
@@ -110,7 +130,7 @@ public class JaxrsHelper {
         Collection<PsiAnnotation> pathList = JavaAnnotationIndex.getInstance().get(
                 Control.Path.getName(),
                 project,
-                ProjectConfigUtil.getModuleScope(module)
+                DependencyScanUtil.getScanScope(module)
         );
         for (PsiAnnotation psiAnnotation : pathList) {
             PsiElement psiElement = psiAnnotation.getParent().getParent();
@@ -120,6 +140,9 @@ public class JaxrsHelper {
             }
 
             PsiClass psiClass = (PsiClass) psiElement;
+            if (!DependencyScanUtil.isAcceptedLibraryElement(psiClass)) {
+                continue;
+            }
             PsiClassBean classBean = new PsiClassBean(getRootPathOfClass(psiClass), psiClass);
             if (find != null) {
                 if (psiClass.equals(find)) {
@@ -150,8 +173,11 @@ public class JaxrsHelper {
                 Control controlPath = Control.getPathByQualifiedName(annotation.getQualifiedName());
                 if (controlPath != null) {
                     List<JvmAnnotationAttribute> attributes = annotation.getAttributes();
+                    if (attributes.isEmpty()) {
+                        continue;
+                    }
                     Object value = RestUtil.getAttributeValue(attributes.get(0).getAttributeValue());
-                    if (value != null) {
+                    if (value instanceof String) {
                         path = (String) value;
                     }
                 }
@@ -187,9 +213,10 @@ public class JaxrsHelper {
     private static String getRootPathOfClass(@NotNull PsiClass psiClass) {
         PsiAnnotation psiAnnotation = RestUtil.getClassAnnotation(
                 psiClass,
-                Control.Path.getQualifiedName()
+                Control.Path.getQualifiedName(),
+                Control.JakartaPath.getQualifiedName()
         );
-        if (psiAnnotation != null) {
+        if (psiAnnotation != null && !psiAnnotation.getAttributes().isEmpty()) {
             return (String) RestUtil.getAttributeValue(psiAnnotation.getAttributes().get(0).getAttributeValue());
         }
         return null;
@@ -232,6 +259,9 @@ public class JaxrsHelper {
             serviceClass = serviceClass.substring(serviceClass.lastIndexOf(".") + 1);
             Collection<PsiClass> psiClasses = JavaShortClassNameIndex.getInstance().get(serviceClass, project, module.getModuleScope());
             for (PsiClass psiClass : psiClasses) {
+                if (!DependencyScanUtil.isAcceptedLibraryElement(psiClass)) {
+                    continue;
+                }
                 list.add(new PsiClassBean(rootPath, psiClass));
             }
         }
@@ -248,13 +278,15 @@ public class JaxrsHelper {
     public static boolean isRestfulProject(@NotNull final Project project, @NotNull final Module module) {
         try {
             JavaAnnotationIndex instance = JavaAnnotationIndex.getInstance();
-            Collection<PsiAnnotation> collection = instance.get(Control.Path.getName(), project, module.getModuleScope());
+            Collection<PsiAnnotation> collection = instance.get(
+                    Control.Path.getName(), project, DependencyScanUtil.getScanScope(module));
             if (collection != null && !collection.isEmpty()) {
                 for (PsiAnnotation annotation : collection) {
                     if (annotation == null) {
                         continue;
                     }
-                    if (Control.Path.getQualifiedName().equals(annotation.getQualifiedName())) {
+                    PsiElement owner = annotation.getParent() == null ? null : annotation.getParent().getParent();
+                    if (owner instanceof PsiClass && DependencyScanUtil.isAcceptedLibraryElement(owner)) {
                         return true;
                     }
                 }
@@ -277,7 +309,12 @@ public class JaxrsHelper {
         /**
          * Javax.ws.rs.Path
          */
-        Path("Path", "javax.ws.rs.Path");
+        Path("Path", "javax.ws.rs.Path"),
+
+        /**
+         * Jakarta.ws.rs.Path
+         */
+        JakartaPath("Path", "jakarta.ws.rs.Path");
 
         private final String name;
         private final String qualifiedName;

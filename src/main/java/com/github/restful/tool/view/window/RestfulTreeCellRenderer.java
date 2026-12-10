@@ -67,6 +67,9 @@ public class RestfulTreeCellRenderer extends ColoredTreeCellRenderer {
         String path = node.getPath();
         if (path != null) {
             append(path);
+            if (node.isFromLibrary()) {
+                append("  [dependency]", SimpleTextAttributes.GRAYED_ATTRIBUTES);
+            }
         }
     }
 }
